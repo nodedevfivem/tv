@@ -16,7 +16,8 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><link rel="stylesheet" href="extra.css">
+</head><body>
 
 <style>
 .room{flex:1;position:relative;container-type:size;display:flex;justify-content:center;align-items:flex-end;overflow:hidden;
@@ -42,7 +43,6 @@ h1 small{display:block;font:500 13px/1.4 Outfit,sans-serif;color:var(--cream);ma
 .in{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:#0b0f0e}
 canvas{width:100%;height:100%;display:block;object-fit:cover}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}canvas{position:relative}.play canvas{visibility:hidden}.off video{visibility:hidden}
-:fullscreen .lines,:fullscreen .shine{display:none}.glass:fullscreen{border-radius:0}
 .off canvas{animation:shut .42s forwards}.on canvas{animation:boot .5s}
 @keyframes shut{0%{transform:none;filter:none}55%{transform:scale(1,.012);filter:brightness(4)}100%{transform:scale(0,.004);filter:brightness(5)}}
 @keyframes boot{0%{transform:scale(1,.01);filter:brightness(5)}100%{transform:none;filter:none}}
@@ -99,8 +99,10 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 @media(hover:none){.tip{display:none}}
 </style>
 <nav class="board" aria-label="TV tools"><div class="bar">
-<button class="main" id="bg">Channel guide</button><button id="bf" aria-pressed="false">Add favorite</button><button id="bs">Sleep timer: off</button><button id="bx" hidden>Full screen</button></div>
-<p class="tip">Arrow keys: up and down change channel, left and right change volume. G opens the guide, F is full screen, P is power.</p></nav>
+<button id="bh">Home</button>
+<button class="main" id="bg">Channel guide</button><button id="bf" aria-pressed="false">Add favorite</button><button id="bs">Sleep timer: off</button><button id="bx">Full screen</button>
+<button id="br" hidden>Report channel</button></div>
+<p class="tip">Arrow keys: up and down change channel, left and right change volume. G opens the guide, F is full screen, P is power, H is home.</p></nav>
 
 <style>
 dialog{border:0;padding:0;margin:0 0 0 auto;width:min(480px,100%);height:100%;max-height:none;max-width:none;background:#f7e3b1;color:var(--ink);color-scheme:light}
@@ -121,8 +123,11 @@ h2{margin:0;font:400 27px/1.05 Chango,sans-serif}
 .none{padding:24px 18px}#ls .more{display:block;padding:14px 18px}#ls .more button{width:100%;text-align:center;background:var(--ink);color:var(--cream);border-radius:10px;font-weight:600}
 .cnt{margin:10px 0 0;font-size:15px}
 </style>
+<div id="big" hidden><button data-b="guide" class="main">Guide</button><button data-b="ch-">Channel &minus;</button><button data-b="ch+">Channel +</button><button data-b="vol-">Volume &minus;</button><button data-b="vol+">Volume +</button><button data-b="exit">Exit full screen</button></div>
+<section id="home" hidden aria-label="Home"></section>
 <dialog id="gd" aria-labelledby="gt"><div class="hd"><div><h2 id="gt">Channel guide</h2><button id="gx">Close</button></div>
 <div class="f"><input id="q" type="search" placeholder="Search channel or country" aria-label="Search channel or country"><select id="fc" aria-label="Country"></select><select id="ft" aria-label="Category"></select></div><p class="cnt" id="cn" role="status"></p></div><ul id="ls"></ul></dialog>
 <script src="lib/hls.min.js"></script>
 <script src="app.js"></script>
+<script src="account.js"></script>
 </body></html>

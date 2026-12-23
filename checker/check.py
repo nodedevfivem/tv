@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 import aiohttp
 
-ORIGIN = os.environ.get("SITE_ORIGIN", "https://nodedevfivem.github.io")
+ORIGIN = os.environ.get("SITE_ORIGIN", "https://node-tv.nodedevelopmentfivem.workers.dev")
 STREAMS = Path(os.environ.get("STREAMS_DIR", "iptv/streams"))
 DB = os.environ.get("DB_DIR", "database/data")
 OUT = Path(os.environ.get("OUT_DIR", "data"))
@@ -48,7 +48,7 @@ def read_streams():
                 c = info.get(m[1] if m else "")
                 if not c: why["not in the channel database"] += 1
                 elif c["is_nsfw"] == "TRUE" or c["id"] in blocked: why["adult or takedown list"] += 1
-                elif HIDE.match(c["id"]): why["hidden pay-TV"] += 1
+                elif HIDE.match(c["id"]) and "Pluto TV" not in c["network"]: why["hidden pay-TV"] += 1
                 elif c["closed"]: why["channel has closed"] += 1
                 elif special: why["needs a special player"] += 1
                 elif not line.startswith("https://") and not ALLOW_HTTP: why["insecure http link"] += 1

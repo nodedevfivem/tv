@@ -5,7 +5,8 @@ calm=matchMedia('(prefers-reduced-motion:reduce)').matches,esc=s=>String(s).repl
 cap=s=>s[0].toUpperCase()+s.slice(1),now=()=>performance.now();
 let C=[],dial=[],land={},st={id:'',vol:6,fav:[],country:'',cat:''},on=false,state='off',cur=-1,until=0,splash=0,hls,wait,skip,skips=0,rot=0,osdT,sleepEnd=0,si=0,shown=0;
 try{st={...st,...JSON.parse(localStorage.getItem('nodetv1')||'{}')}}catch(e){}
-const save=()=>{try{localStorage.setItem('nodetv1',JSON.stringify(st))}catch(e){}};
+const save=()=>{try{localStorage.setItem('nodetv1',JSON.stringify(st))}catch(e){}TV.onsave?.(st)};
+const TV=window.TV={};
 
 /* ---- picture when there is no video: splash, static, messages ---- */
 const spl=new Image;spl.src='img/splash.webp';
@@ -58,17 +59,23 @@ function knob(el,f){let a0=null,acc,mv;const an=e=>{const r=el.getBoundingClient
  el.onpointerup=e=>{if(a0!=null&&!mv){const r=el.getBoundingClientRect();f(e.clientX<r.left+r.width/2?-1:1)}a0=null};el.onpointercancel=()=>a0=null;
  el.onclick=e=>{if(!e.detail)f(1)};let wt=0;el.addEventListener('wheel',e=>{e.preventDefault();if(now()-wt<150)return;wt=now();f(e.deltaY<0?1:-1)},{passive:false})}
 knob($('kc'),d=>step(d));knob($('kv'),vol);$('pw').onclick=()=>power();
-const setFav=id=>{st.fav=st.fav.includes(id)?st.fav.filter(f=>f!=id):[...st.fav,id];save();ui()};
+const setFav=id=>{if(!st.fav.includes(id)&&st.fav.length>=(TV.maxFav??500)){$('gd').close();return TV.favFull?.()}st.fav=st.fav.includes(id)?st.fav.filter(f=>f!=id):[...st.fav,id];save();ui()};
 $('bf').onclick=()=>{if(!C[cur])return;setFav(C[cur].id);osd('',fav()?'FAVORITE SAVED':'FAVORITE REMOVED')};
 const S=[0,15,30,60,90];function sl(){$('bs').textContent='Sleep timer: '+(sleepEnd?Math.ceil((sleepEnd-Date.now())/6e4)+' min':'off');$('bs').setAttribute('aria-pressed',!!sleepEnd)}
 $('bs').onclick=()=>{if(!on)return;si=(si+1)%S.length;sleepEnd=S[si]?Date.now()+S[si]*6e4:0;sl();osd('',S[si]?'SLEEP '+S[si]+' MIN':'SLEEP OFF')};
 setInterval(()=>{if(!sleepEnd)return;Date.now()>=sleepEnd?power(false):sl()},1000);
-if(document.fullscreenEnabled||vd.webkitEnterFullscreen){$('bx').hidden=false;$('bx').onclick=()=>{if(document.fullscreenEnabled)$('glass').requestFullscreen().catch(()=>{});else try{vd.webkitEnterFullscreen()}catch(e){}}}
-$('glass').ondblclick=()=>document.fullscreenElement?document.exitFullscreen():$('bx').click();
+/* ---- full screen: the picture fills the page and big buttons appear, so no keyboard is needed ---- */
+let idle;const big=()=>document.body.classList.contains('big');
+function peek(){if(!big())return;document.body.classList.remove('calm');clearTimeout(idle);idle=setTimeout(()=>{if(!$('gd').open)document.body.classList.add('calm')},5000)}
+function setBig(v){if(v==big())return;document.body.classList.toggle('big',v);$('big').hidden=!v;const d=document;if(v){d.documentElement.requestFullscreen?.().catch(()=>{});peek();$('big').firstChild.focus({preventScroll:true})}else{d.body.classList.remove('calm');if(d.fullscreenElement)d.exitFullscreen().catch(()=>{})}}
+$('bx').onclick=()=>setBig(true);$('glass').ondblclick=()=>setBig(!big());
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setBig(false)});
+for(const e of['pointermove','pointerdown','keydown'])addEventListener(e,peek,{passive:true});
+$('big').onclick=e=>({guide:()=>open(),'ch-':()=>step(-1),'ch+':()=>step(1),'vol-':()=>vol(-1),'vol+':()=>vol(1),exit:()=>setBig(false)})[e.target.dataset.b]?.();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on&&state=='play'&&vd.paused)play()});
 
 /* ---- channel guide. The knob follows whatever is filtered here. ---- */
-function find(){const q=$('q').value.trim().toLowerCase(),c=st.country,t=st.cat;return C.flatMap((r,i)=>(!q||r.key.includes(q))&&(!c||r.country==c)&&(t=='*'?st.fav.includes(r.id):!t||r.cat.includes(t))?[i]:[])}
+function find(){const q=$('q').value.trim().toLowerCase(),c=st.country,t=st.cat;return C.flatMap((r,i)=>(!q||r.key.includes(q))&&(!c||r.country==c)&&(t=='*'?st.fav.includes(r.id):t=='top'?r.top:!t||r.cat.includes(t))?[i]:[])}
 function rows(L){return L.map(i=>{const r=C[i],f=st.fav.includes(r.id);return`<li class="${i==cur?'cur':''}"><button class="go" data-i="${i}"><b>${r.n}</b><span><strong>${esc(r.name)}</strong><span>${esc(land[r.country]||r.country)}, ${esc(r.cat.map(cap).join(', '))}</span></span></button><button class="st" data-f="${esc(r.id)}" aria-pressed="${f}" aria-label="Favorite ${esc(r.name)}"><svg viewBox="0 0 24 24"><path d="M12 3l2.800 5.800 6.200.900-4.500 4.400 1.100 6.300L12 17.400 6.400 20.400l1.100-6.300L3 9.700l6.200-.900z"/></svg></button></li>`}).join('')}
 let L=[];function list(){L=find();if(!$('q').value.trim())dial=L;shown=100;$('cn').textContent=L.length.toLocaleString('en')+(L.length==1?' channel':' channels');draw();$('ls').scrollTop=0}
 function draw(){$('ls').innerHTML=(rows(L.slice(0,shown))||`<li class="none">${st.cat=='*'?'No favorites here yet. Tap a star to save a channel.':'No channels match. Clear the search or filters.'}</li>`)+(L.length>shown?'<li class="more"><button id="mr">Show more</button></li>':'')}
@@ -77,15 +84,18 @@ let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(list,120)};
 $('fc').onchange=e=>{st.country=e.target.value;save();list()};$('ft').onchange=e=>{st.cat=e.target.value;save();list()};
 const open=()=>{list();$('gd').showModal()};$('bg').onclick=open;$('gx').onclick=()=>$('gd').close();
 $('gd').onclick=e=>{if(e.target==$('gd')&&e.clientX<$('gd').getBoundingClientRect().left)$('gd').close()};
-addEventListener('keydown',e=>{if($('gd').open||e.ctrlKey||e.metaKey||e.altKey)return;const a={ArrowUp:()=>step(1),ArrowDown:()=>step(-1),ArrowRight:()=>vol(1),ArrowLeft:()=>vol(-1),g:open,p:()=>power(),f:()=>$('bx').click()}[e.key.length==1?e.key.toLowerCase():e.key];if(a){e.preventDefault();a()}});
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||document.body.dataset.view!='tv'||e.ctrlKey||e.metaKey||e.altKey)return;const a={ArrowUp:()=>step(1),ArrowDown:()=>step(-1),ArrowRight:()=>vol(1),ArrowLeft:()=>vol(-1),g:open,p:()=>power(),f:()=>setBig(!big()),h:()=>TV.home?.()}[e.key.length==1?e.key.toLowerCase():e.key];if(e.key.startsWith('Arrow')&&big()&&/^Arrow(Left|Right)$/.test(e.key)&&document.activeElement?.parentNode==$('big')){const B=[...$('big').children],n=B[(B.indexOf(document.activeElement)+(e.key=='ArrowRight'?1:-1)+B.length)%B.length];n.focus();return}if(a){e.preventDefault();a()}});
 
-/* ---- start: TV is off until Power, so browsers allow sound ---- */
+/* ---- loading. account.js calls this once we know who is watching ---- */
 ui();$('bg').disabled=true;
-fetch('data/channels.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{land=d.countries;
- const nm=c=>land[c]||c;C=d.channels.filter(c=>/^https:\/\//.test(c.url)||location.hostname=='127.0.0.1').sort((a,b)=>(b.country=='PH')-(a.country=='PH')||nm(a.country).localeCompare(nm(b.country))||a.name.localeCompare(b.name)).map((c,i)=>({...c,n:i+1,key:(c.name+' '+nm(c.country)).toLowerCase()}));
- const cs=[...new Set(C.map(c=>c.country))].sort((a,b)=>nm(a).localeCompare(nm(b))),ts=[...new Set(C.flatMap(c=>c.cat))].sort();
+TV.load=async(hidden=[],top=[])=>{const r=await fetch('data/channels.json',{cache:'no-cache'});if(!r.ok)throw Error('channels');const d=await r.json(),H=new Set(hidden),T=new Set(top);land=d.countries;TV.land=land;TV.all=d.channels;
+ const nm=c=>land[c]||c;C=d.channels.filter(c=>!H.has(c.id)&&(/^https:\/\//.test(c.url)||location.hostname=='localhost')).sort((a,b)=>(b.country=='PH')-(a.country=='PH')||nm(a.country).localeCompare(nm(b.country))||a.name.localeCompare(b.name)).map((c,i)=>({...c,n:i+1,top:T.has(c.id),key:(c.name+' '+nm(c.country)).toLowerCase()}));TV.C=C;
+ const cs=TV.countries=[...new Set(C.map(c=>c.country))].sort((a,b)=>nm(a).localeCompare(nm(b))),ts=TV.cats=[...new Set(C.flatMap(c=>c.cat))].sort();
  $('fc').innerHTML='<option value="">All countries</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(nm(c))}</option>`).join('');
- $('ft').innerHTML='<option value="">All categories</option><option value="*">Favorites</option>'+ts.map(c=>`<option value="${esc(c)}">${esc(cap(c))}</option>`).join('');
- if(!cs.includes(st.country))st.country='';if(st.cat!='*'&&!ts.includes(st.cat))st.cat='';$('fc').value=st.country;$('ft').value=st.cat;dial=find();$('bg').disabled=false;
- $('hint').textContent='Press Power to turn on the TV'}).catch(()=>{$('hint').textContent='Could not load the channel list. Refresh the page to try again.'});
+ $('ft').innerHTML='<option value="">All categories</option><option value="*">Favorites</option>'+(top.length?'<option value="top">Featured</option>':'')+ts.map(c=>`<option value="${esc(c)}">${esc(cap(c))}</option>`).join('');
+ TV.filter(st.country,st.cat);$('bg').disabled=false;$('hint').textContent='Press Power to turn on the TV'};
+TV.filter=(c='',t='')=>{st.country=TV.countries.includes(c)?c:'';st.cat=t=='*'||TV.cats.includes(t)||(t=='top'&&C.some(c=>c.top))?t:'';$('q').value='';$('fc').value=st.country;$('ft').value=st.cat;dial=find();save();return dial};
+Object.assign(TV,{esc,cap,osd,power,tune,setBig,st,peekGuide:open,ui,isOn:()=>on,big,
+ use:p=>{for(const k in p)if(p[k]!=null)st[k]=p[k];ui()},
+ playing:()=>on&&state=='play'&&!vd.paused&&C[cur]?C[cur].id:'',current:()=>C[cur],index:id=>C.findIndex(c=>c.id==id)});
 }

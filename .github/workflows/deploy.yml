@@ -1,0 +1,50 @@
+name: Deploy to Cloudflare
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["checker/**", "README.md", ".github/workflows/channels.yml"]
+  workflow_run:
+    workflows: ["Check channels"]
+    types: [completed]
+permissions:
+  contents: read
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      SETUP_CODE: ${{ secrets.SETUP_CODE }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - id: ready
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$SETUP_CODE" ]; then
+            echo "::warning::Add the CLOUDFLARE_API_TOKEN and SETUP_CODE secrets, then run this again."
+          elif [ ${#SETUP_CODE} -lt 12 ]; then
+            echo "::error::SETUP_CODE must be at least 12 characters."; exit 1
+          else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.go
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.go
+        with: { node-version: 22 }
+      - name: Deploy
+        if: steps.ready.outputs.go
+        run: |
+          set -euo pipefail
+          npm install --no-save --silent wrangler@4.177.0
+          sh build.sh
+          ACC=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id // empty')
+          [ -n "$ACC" ] || { echo "::error::The Cloudflare token was not accepted. Check it has Account Settings: Read."; exit 1; }
+          export CLOUDFLARE_ACCOUNT_ID="$ACC"
+          id() { npx wrangler d1 list --json | jq -r '.[] | select(.name=="node-tv") | .uuid'; }
+          DB=$(id)
+          if [ -z "$DB" ]; then npx wrangler d1 create node-tv; DB=$(id); fi
+          sed -i "s/DATABASE_ID/$DB/" wrangler.json
+          npx wrangler d1 execute node-tv --remote --yes --file worker/schema.sql
+          npx wrangler deploy
+          printf %s "$SETUP_CODE" | npx wrangler secret put SETUP_CODE
