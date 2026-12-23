@@ -12,6 +12,7 @@ DB = os.environ.get("DB_DIR", "database/data")
 OUT = Path(os.environ.get("OUT_DIR", "data"))
 LIMIT = int(os.environ.get("CONCURRENCY", "120"))
 ALLOW_HTTP = os.environ.get("ALLOW_HTTP") == "1"      # only for the local test
+HIDE = re.compile("|".join(l.strip() for l in Path(__file__).with_name("hide.txt").read_text("utf8").splitlines() if l.strip() and l[0] != "#"))
 KEEP_FAILS = 2                                        # drop a channel after this many failed checks in a row
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
 
@@ -47,6 +48,7 @@ def read_streams():
                 c = info.get(m[1] if m else "")
                 if not c: why["not in the channel database"] += 1
                 elif c["is_nsfw"] == "TRUE" or c["id"] in blocked: why["adult or takedown list"] += 1
+                elif HIDE.match(c["id"]): why["hidden pay-TV"] += 1
                 elif c["closed"]: why["channel has closed"] += 1
                 elif special: why["needs a special player"] += 1
                 elif not line.startswith("https://") and not ALLOW_HTTP: why["insecure http link"] += 1

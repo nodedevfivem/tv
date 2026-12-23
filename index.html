@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>NODE TV</title>
+<meta name="description" content="Live TV from around the world on a retro 1970s television. By NODE Development.">
+<meta name="theme-color" content="#1f6661">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="img/icon-64.png">
+<link href="https://fonts.googleapis.com/css2?family=Chango&family=Outfit:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--wall:#1f6661;--wall2:#195650;--gold:#e9ad3c;--orange:#ee6a34;--cream:#fbeed0;--ink:#2b1710}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--wall);color:var(--cream);font:16px/1.45 Outfit,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.room{flex:1;position:relative;container-type:size;display:flex;justify-content:center;align-items:flex-end;overflow:hidden;
+ background:radial-gradient(circle at 50% 55%,#ffcf7a38,transparent 60%),
+ radial-gradient(circle at 50% 100%,var(--wall2) 0 12px,transparent 12px 20px,var(--wall2) 20px 30px,transparent 30px 38px,#d3943344 38px 44px,transparent 44px) 0 0/96px 58px,var(--wall)}
+.room::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,transparent 45%,#04201ecc);pointer-events:none}
+h1{position:absolute;z-index:3;top:14px;left:18px;margin:0;font:400 24px/1 Chango,sans-serif;color:var(--gold)}
+h1 img{display:block;width:clamp(84px,15cqw,190px);height:auto;filter:drop-shadow(0 6px 10px #0008)}
+h1 small{display:block;font:500 13px/1.4 Outfit,sans-serif;color:var(--cream);margin-top:5px}
+.prop{position:absolute;bottom:0;z-index:1;display:none}
+.lamp{left:3cqw;height:62cqh}.plant{right:3cqw;height:46cqh}
+@container (min-width:1080px){.prop{display:block}}
+.tv{--w:min(94cqw,112cqh,1000px);position:relative;z-index:2;width:var(--w);padding-bottom:calc(var(--w)*.045);font-size:calc(var(--w)/100)}
+.ant{position:absolute;left:50%;bottom:calc(100% - .8em);width:46em;transform:translateX(-50%);display:block}
+.leg{position:absolute;bottom:0;width:5em;height:5.4em;background:linear-gradient(90deg,#5d2f17,#30150a);clip-path:polygon(0 0,100% 0,62% 100%,30% 100%)}
+.leg:nth-of-type(1){left:12em}.leg:nth-of-type(2){right:12em}
+.box{position:relative;border-radius:2.6em;padding:2.4em;display:grid;grid-template-columns:minmax(0,1fr) 20em;gap:2em;
+ background:repeating-linear-gradient(1.2deg,#0000 0 5px,#3a180733 5px 6px,#0000 6px 13px,#ffc98514 13px 15px),linear-gradient(#a3602f,#7a4120 45%,#592b13);
+ box-shadow:inset 0 .35em .3em #ffd29a66,inset 0 -.7em 1em #2a0f05aa,0 2em 4em #02151599}
+.bez{border-radius:3em;padding:1.9em;background:linear-gradient(150deg,#393330,#151211 60%,#2c2623);box-shadow:inset 0 .3em .8em #000,0 .15em 0 #d79a5c88}
+.glass{position:relative;aspect-ratio:4/3;overflow:hidden;background:#070908;border-radius:11%/13%;box-shadow:0 0 0 .3em #050505,0 0 3em #8fd6ff22}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit}
+.in{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:#0b0f0e}
+canvas{width:100%;height:100%;display:block;object-fit:cover}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}canvas{position:relative}.play canvas{visibility:hidden}.off video{visibility:hidden}
+:fullscreen .lines,:fullscreen .shine{display:none}.glass:fullscreen{border-radius:0}
+.off canvas{animation:shut .42s forwards}.on canvas{animation:boot .5s}
+@keyframes shut{0%{transform:none;filter:none}55%{transform:scale(1,.012);filter:brightness(4)}100%{transform:scale(0,.004);filter:brightness(5)}}
+@keyframes boot{0%{transform:scale(1,.01);filter:brightness(5)}100%{transform:none;filter:none}}
+.lines,.shine,.osd{position:absolute;inset:0;pointer-events:none}
+.lines{background:repeating-linear-gradient(#0000 0 2px,#0003 2px 4px),radial-gradient(ellipse,transparent 52%,#000a 100%)}
+.shine{background:linear-gradient(118deg,#ffffff26 0,#ffffff0d 24%,transparent 24.4%),radial-gradient(ellipse at 78% 90%,#ffffff12,transparent 34%)}
+.osd{font:max(17px,3.4em)/1 VT323,monospace;color:#8dff9c;text-shadow:0 0 6px #2bff5a99,2px 2px 0 #000;padding:7% 8%;display:flex;flex-direction:column;justify-content:space-between}
+.osd b{font-weight:400;font-size:1.5em}.osd p{margin:0;min-height:1em;white-space:pre-line}
+.off .osd{visibility:hidden}#hint{position:absolute;inset:0;margin:0;display:none;place-items:center;text-align:center;padding:12%;font-size:max(17px,2.6em);color:#cfe6df}.off #hint{display:grid}
+.pan{border-radius:1.6em;padding:1.6em 1.3em;background:linear-gradient(100deg,#d9cfb8,#b5a88c 50%,#cfc3a7);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.8em;box-shadow:inset 0 0 0 .2em #5b45296b,inset 0 .3em .3em #fff8}
+.k{text-align:center;font-weight:600;font-size:max(13px,1.5em);line-height:1.2}
+.knob{display:block;position:relative;width:11.5rem;width:calc(var(--w)*.118);min-width:66px;aspect-ratio:1;border:0;padding:0;border-radius:50%;margin:0 auto .35em;touch-action:none;cursor:grab;
+ background:repeating-conic-gradient(#2a2321 0 6deg,#4c423d 6deg 12deg);box-shadow:0 .35em .7em #0008,0 0 0 3px #8f8063}
+.knob i{position:absolute;inset:13%;border-radius:50%;background:conic-gradient(#f4ecd9,#9e937c,#fff6e0,#8d826b,#f4ecd9);transform:rotate(var(--r,0deg))}
+.knob i::after{content:"";position:absolute;left:45%;top:5%;width:10%;height:36%;border-radius:9px;background:var(--orange)}
+.gr{align-self:stretch;flex:1;min-height:3em;max-height:13em;border-radius:.6em;background:repeating-linear-gradient(#2b1f17 0 .5em,#907f62 .5em .95em)}
+.pw{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:#2b1f17;color:var(--cream);font-weight:600;font-size:max(14px,1.5em)}
+.pw::before{content:"";width:11px;height:11px;border-radius:50%;background:#5a1c10}
+.on .pw::before{background:#ff5a2c;box-shadow:0 0 10px #ff6a2c}
+@container (max-aspect-ratio:1/1){
+ .tv{--w:min(95cqw,69cqh)}
+ .box{grid-template-columns:minmax(0,1fr);gap:2.6em;padding:3em;border-radius:4em}
+ .pan{flex-direction:row;padding:2.4em 3em;gap:3em}
+ .knob{width:calc(var(--w)*.18);min-width:58px}.gr{max-height:none;min-height:0}
+ .osd{font-size:max(17px,4.6em)}
+}
+</style>
+<main class="room" id="room">
+<h1><img src="img/logo.webp" alt="NODE TV" width="520" height="470"></h1>
+<svg class="prop lamp" viewBox="0 0 160 420" aria-hidden="true"><defs><linearGradient id="g1" y2="1" x2="0"><stop stop-color="#ffd98a"/><stop offset="1" stop-color="#f08a3a"/></linearGradient></defs><circle cx="80" cy="120" r="80" fill="#ffd98a" opacity=".16"/><path d="M44 60h72l34 120H10z" fill="url(#g1)"/><path d="M116 60l34 120h-34L98 60z" fill="#c9571f" opacity=".45"/><path d="M74 180h12v50H74z" fill="#d7a146"/><path d="M80 225c52 10 58 130 26 195H54C22 355 28 235 80 225z" fill="#d9552b"/><path d="M80 225c52 10 58 130 26 195H84c30-70 26-160-4-195z" fill="#8f2d14"/></svg>
+<svg class="prop plant" viewBox="0 0 200 330" aria-hidden="true"><g fill="#4f9a4c"><path d="M98 240C60 180 20 170 4 110c50 8 90 50 94 130z"/><path d="M102 240c0-90 0-150 34-230 24 70 8 160-34 230z"/><path d="M104 240c20-60 50-90 94-104-6 50-44 84-94 104z"/></g><g fill="#2f6d3b"><path d="M98 240C80 160 50 110 44 40c42 40 66 120 54 200z"/><path d="M98 240C70 220 30 222 8 200c40-14 78 4 90 40z"/></g><path d="M46 236h108l-14 94H60z" fill="#e9ad3c"/><path d="M116 236h38l-14 94h-30z" fill="#a96f1c"/></svg>
+<div class="tv off" id="tv">
+ <svg class="ant" viewBox="0 0 460 170" aria-hidden="true"><path d="M218 150L70 14M242 150L392 6" stroke="#cfd3d1" stroke-width="4" stroke-linecap="round"/><circle cx="70" cy="14" r="7" fill="#f1f1ea"/><circle cx="392" cy="6" r="6" fill="#f1f1ea"/><path d="M172 170c0-36 116-36 116 0z" fill="#241a16"/></svg>
+ <span class="leg"></span><span class="leg"></span>
+ <div class="box">
+  <div class="bez"><div class="glass" id="glass"><div class="in"><video id="vd" playsinline></video><canvas id="cv" width="480" height="360" role="img" aria-label="TV picture"></canvas><div class="lines"></div><div class="osd" aria-live="polite"><p id="o1"></p><p id="o2"></p></div><p id="hint">Loading channels</p><div class="shine"></div></div></div></div>
+  <div class="pan">
+   <div class="k"><button class="knob" id="kc" aria-label="Channel knob. Tap right side for next, left side for previous, or drag to turn"><i></i></button>Channel</div>
+   <div class="k"><button class="knob" id="kv" aria-label="Volume knob. Tap right side for louder, left side for quieter, or drag to turn"><i></i></button>Volume</div>
+   <div class="gr"></div>
+   <button class="pw" id="pw" aria-pressed="true">Power</button>
+  </div>
+ </div>
+</div>
+</main>
+
+<style>
+.board{position:relative;z-index:4;background:repeating-linear-gradient(.6deg,#0000 0 6px,#4a1f0a2b 6px 7px),linear-gradient(#e39a55 0 10px,#7d421d 10px 14px,#b0662f 15px,#8d4b20);padding:24px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:900px;margin:auto}
+.bar button{min-height:44px;padding:0 15px;border-radius:10px;border:0;background:#3a1a0b;color:var(--cream);font-weight:600;font-size:15px}
+.bar button:hover{background:#552811}.bar .main{background:var(--gold);color:var(--ink)}.bar .main:hover{background:#ffc75c}
+.bar [aria-pressed=true]{background:var(--orange);color:#2b0f04}
+.tip{text-align:center;font-size:14px;margin:8px 0 0;color:#fff0d6}
+@media(hover:none){.tip{display:none}}
+</style>
+<nav class="board" aria-label="TV tools"><div class="bar">
+<button class="main" id="bg">Channel guide</button><button id="bf" aria-pressed="false">Add favorite</button><button id="bs">Sleep timer: off</button><button id="bx" hidden>Full screen</button></div>
+<p class="tip">Arrow keys: up and down change channel, left and right change volume. G opens the guide, F is full screen, P is power.</p></nav>
+
+<style>
+dialog{border:0;padding:0;margin:0 0 0 auto;width:min(480px,100%);height:100%;max-height:none;max-width:none;background:#f7e3b1;color:var(--ink);color-scheme:light}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#041a18b0}
+.hd{background:var(--orange);padding:16px 18px;color:#2b0f04}
+.hd div{display:flex;justify-content:space-between;align-items:center}
+h2{margin:0;font:400 27px/1.05 Chango,sans-serif}
+.hd button{min-height:44px;padding:0 14px;border:0;border-radius:9px;background:#2b0f04;color:var(--cream);font-weight:600}
+.hd .f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.f input{grid-column:1/-1}
+.f input,.f select{min-height:44px;width:100%;border:0;border-radius:9px;padding:0 12px;background:#fff6dd;color:var(--ink);font-size:16px}
+#ls{overflow:auto;flex:1;list-style:none;margin:0;padding:0 0 20px}
+#ls li{display:grid;grid-template-columns:minmax(0,1fr) 52px;border-bottom:1px solid #b98a4a77}
+#ls button{border:0;background:none;text-align:left;min-height:52px}
+.go{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:11px 0 11px 16px}
+.go>b{font:400 23px/1.2 Chango,sans-serif;color:#b03d10}.go strong{display:block;line-height:1.25}.go span span{display:block;font-size:14px;color:#604029}
+.go em{display:block;height:5px;border-radius:5px;background:#d9b878;margin-top:6px;overflow:hidden}.go em i{display:block;height:100%;background:#1f6661}
+#ls li.cur{background:#ffcf6b}.st svg{width:24px;display:block;margin:auto;fill:none;stroke:#8a4a1c;stroke-width:2}.st[aria-pressed=true] svg{fill:var(--orange)}
+.none{padding:24px 18px}#ls .more{display:block;padding:14px 18px}#ls .more button{width:100%;text-align:center;background:var(--ink);color:var(--cream);border-radius:10px;font-weight:600}
+.cnt{margin:10px 0 0;font-size:15px}
+</style>
+<dialog id="gd" aria-labelledby="gt"><div class="hd"><div><h2 id="gt">Channel guide</h2><button id="gx">Close</button></div>
+<div class="f"><input id="q" type="search" placeholder="Search channel or country" aria-label="Search channel or country"><select id="fc" aria-label="Country"></select><select id="ft" aria-label="Category"></select></div><p class="cnt" id="cn" role="status"></p></div><ul id="ls"></ul></dialog>
+<script src="lib/hls.min.js"></script>
+<script src="app.js"></script>
+</body></html>
